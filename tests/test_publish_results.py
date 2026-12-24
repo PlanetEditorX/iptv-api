@@ -305,58 +305,19 @@ class PublishResultsTests(unittest.TestCase):
 
 
 class PublishWorkflowTests(unittest.TestCase):
-    def test_manual_workflow_publishes_pages_and_release_without_git_push(self):
+    def test_workflow_commits_generated_output(self):
         workflow = Path(".github/workflows/main.yml").read_text(encoding="utf-8")
 
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("schedule:", workflow)
-        self.assertNotIn("git push", workflow)
-        self.assertNotIn("git commit", workflow)
-        self.assertIn("contents: write", workflow)
-        self.assertIn("pages: write", workflow)
-        self.assertIn("id-token: write", workflow)
-        self.assertIn("build_release_metadata(config.time_zone)", workflow)
-        self.assertIn("scripts/publish_results.py", workflow)
-        self.assertIn("actions/configure-pages@v5", workflow)
-        self.assertIn("actions/upload-pages-artifact@v4", workflow)
-        self.assertIn("actions/deploy-pages@v4", workflow)
-        self.assertIn("needs: [generate, publish-release]", workflow)
-        self.assertNotIn('release_title="$RELEASE_TITLE (test only)"', workflow)
-        self.assertIn("pages_base_url: ${{ steps.generate.outputs.pages_base_url }}", workflow)
-        self.assertIn("release_title: ${{ steps.release.outputs.title }}", workflow)
-        self.assertIn("PAGES_BASE: ${{ needs.generate.outputs.pages_base_url }}", workflow)
-        self.assertIn("RELEASE_TAG: ${{ needs.generate.outputs.release_tag }}", workflow)
-        self.assertIn("RELEASE_TITLE: ${{ needs.generate.outputs.release_title }}", workflow)
-        self.assertIn(
-            "name: playlist-release-assets-${{ steps.release.outputs.tag }}",
-            workflow,
-        )
-        self.assertIn(
-            "name: playlist-release-assets-${{ needs.generate.outputs.release_tag }}",
-            workflow,
-        )
-        self.assertNotIn("github.run_attempt", workflow)
-        self.assertIn('pages_link="<a href=\\"$PAGES_BASE\\" target=\\"_blank\\"', workflow)
-        self.assertIn("[Fork 项目](https://github.com/Guovin/iptv-api/fork)", workflow)
-        self.assertIn('echo "在线链接 / Online links"', workflow)
-        self.assertIn('echo "下载链接 / Download links"', workflow)
-        self.assertIn('echo "- Pages result page (preview/download): $PAGES_BASE"', workflow)
-        self.assertIn('echo "- Pages TXT: $PAGES_BASE/result.txt"', workflow)
-        self.assertIn('echo "- Pages M3U: $PAGES_BASE/result.m3u"', workflow)
-        self.assertIn('echo "- Release TXT: $RELEASE_BASE/result.txt"', workflow)
-        self.assertNotIn("GitHub Pages 结果页（播放器在线链接）", workflow)
-        self.assertNotIn("此预发布版会保留，用于独立统计本次附件的下载量", workflow)
-        self.assertNotIn("gh release edit", workflow)
-        self.assertNotIn("gh release upload", workflow)
-        self.assertNotIn("--clobber", workflow)
-        self.assertIn("--generated-at", workflow)
-        self.assertIn("--prerelease", workflow)
-        self.assertNotIn("gh-pages", workflow)
-        self.assertNotIn("--cdn-url", workflow)
-        self.assertNotIn("public_base_url", workflow)
-        self.assertNotIn("CDN M3U", workflow)
+        self.assertIn("pipenv run dev", workflow)
+        self.assertIn("git add .", workflow)
+        self.assertIn('git commit -m "Github Action Auto Updated"', workflow)
+        self.assertIn("git push --force", workflow)
+        self.assertIn("scripts/convert_txiptv.py", workflow)
 
-    def test_generated_output_is_ignored_by_git(self):
+    def test_generated_output_stays_tracked(self):
         ignore_patterns = Path(".gitignore").read_text(encoding="utf-8").splitlines()
 
-        self.assertIn("/output/", ignore_patterns)
+        self.assertIn("output/screenshots/", ignore_patterns)
+        self.assertNotIn("/output/", ignore_patterns)
